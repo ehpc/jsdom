@@ -43,7 +43,6 @@
     "eslint-plugin-html": "^1.0.4",
     "fs-readdir-recursive": "^1.0.0",
     "http-server": "^0.8.0",
-    "jscs": "^2.5.0",
     "karma": "^6.4.4",
     "karma-browserify": "^8.1.0",
     "karma-chrome-launcher": "^3.2.0",
