@@ -64,10 +64,14 @@
       "minimist": "0.2.4"
     },
     "mocha": {
+      "glob": "7.2.3",
       "growl": "1.10.5",
       "mkdirp": {
         "minimist": "0.2.4"
       }
+    },
+    "tap": {
+      "glob": "7.2.3"
     }
   },
   "browser": {
