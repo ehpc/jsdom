@@ -157,6 +157,14 @@ describe("jsdom/env", () => {
     );
   });
 
+  specify("string, HTML with embedded null bytes retains surrounding text", { async: true }, t => {
+    env("<div>before\0middle\0after</div>", (err, window) => {
+      assert.ifError(err);
+      assert.equal(window.document.querySelector("div").textContent, "beforemiddleafter");
+      t.done();
+    });
+  });
+
   specify("with src", { async: true }, t => {
     env({
       html: "<!DOCTYPE html><html><head></head><body><p>hello world!</p></body></html>",
@@ -674,3 +682,4 @@ describe("jsdom/env", () => {
     });
   });
 });
+

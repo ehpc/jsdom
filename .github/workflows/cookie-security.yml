@@ -115,6 +115,9 @@ jobs:
       - name: Exercise ESLint table formatter
         if: matrix.suite == 'network' || matrix.suite == 'network-node6'
         run: node test/table-security.js
+      - name: Exercise HTML NUL autodetection
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: ./node_modules/.bin/mocha test/jsdom/env.js --grep 'null byte'
       - name: Exercise native network transport
         if: matrix.suite == 'network' || matrix.suite == 'network-node6'
         env:
@@ -167,6 +170,7 @@ jobs:
       - name: Enforce complete audit accounting
         if: matrix.suite == 'audit'
         run: node scripts/audit-accounting.js
+
 
 
 
