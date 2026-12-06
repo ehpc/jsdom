@@ -214,10 +214,14 @@ Promise.all([listen(plain), listen(secure), listen(proxy), listen(corsServer)]).
     assert(result.events.indexOf("abort") > result.events.indexOf("progress"));
     assert.deepStrictEqual(result.events.slice(-2), ["abort", "loadend"]);
     assert.strictEqual(result.client.readyState, 0);
-    return xhr(window, base + "/drop");
+    return xhr(window, base + "/drop", { timeout: 30 });
   }).then(result => {
     assert.deepStrictEqual(result.events.slice(-3), ["progress", "error", "loadend"]);
-    return xhr(window, base + "/timeout", { timeout: 20 });
+    return new Promise(resolve => setTimeout(resolve, 60)).then(() => {
+      assert.strictEqual(result.client.readyState, 4);
+      assert.deepStrictEqual(result.events.slice(-3), ["progress", "error", "loadend"]);
+      return xhr(window, base + "/timeout", { timeout: 20 });
+    });
   }).then(result => {
     assert.deepStrictEqual(result.events.slice(-3), ["progress", "timeout", "loadend"]);
     return xhr(window, base + "/auth", { user: "user", password: "pass" });
