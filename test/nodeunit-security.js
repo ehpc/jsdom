@@ -17,6 +17,7 @@ function run(reporter, succeeds) {
   assert(result.stdout.indexOf("fixture assertion") !== -1 || (reporter === "default" && succeeds), result.stdout);
   if (reporter === "tap") {
     assert(new RegExp(succeeds ? "(^|\\n)ok " : "(^|\\n)not ok ").test(result.stdout), result.stdout);
+    assert.strictEqual((result.stdout.match(/(^|\n)(?:not )?ok /g) || []).length, 1, result.stdout);
   }
 }
 

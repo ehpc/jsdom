@@ -69,6 +69,12 @@
       "mkdirp": {
         "minimist": "0.2.4"
       }
+    },
+    "nodeunit": {
+      "tap": {
+        ".": "1.0.10",
+        "glob": "7.2.3"
+      }
     }
   },
   "browser": {
