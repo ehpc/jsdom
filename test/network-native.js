@@ -96,6 +96,9 @@ function handler(req, res) {
     } else if (req.url === "/redirect") {
       res.writeHead(302, { Location: "/cookie", "Set-Cookie": "hop=one; Path=/" });
       res.end();
+    } else if (req.url === "/cross-redirect") {
+      res.writeHead(302, { Location: "http://127.0.0.1:" + corsPort + "/cookie" });
+      res.end();
     } else if (/^\/redirect-(301|302|303|307|308)$/.test(req.url)) {
       res.writeHead(Number(req.url.slice(-3)), { Location: "/method" });
       res.end();
@@ -185,6 +188,12 @@ Promise.all([listen(plain), listen(secure), listen(proxy), listen(corsServer)]).
     return xhr(window, base + "/redirect");
   }).then(result => {
     assert.strictEqual(result.client.responseText, "hop=one");
+    return xhr(window, base + "/cross-redirect", { credentials: true });
+  }).then(result => {
+    assert.strictEqual(result.client.responseText, "hop=one");
+    return xhr(window, base + "/cross-redirect");
+  }).then(result => {
+    assert.strictEqual(result.client.responseText, "");
     return xhr(window, base + "/gzip");
   }).then(result => {
     assert.strictEqual(result.client.responseText, "café");
@@ -213,12 +222,15 @@ Promise.all([listen(plain), listen(secure), listen(proxy), listen(corsServer)]).
     assert.strictEqual(auth[0].headers.authorization, undefined);
     const form = new window.FormData();
     form.append("field", "value");
+    form.append("file", new window.Blob(["bytes"], { type: "text/plain" }), "file.txt");
     return xhr(window, base + "/multipart", { method: "POST", body: form });
   }).then(result => {
     const sent = calls.filter(call => call.url === "/multipart").pop();
     assert(/multipart\/form-data; boundary=/.test(sent.headers["content-type"]));
     assert.strictEqual(Number(sent.headers["content-length"]), sent.body.length);
     assert(result.client.responseText.indexOf("name=\"field\"") !== -1);
+    assert(result.client.responseText.indexOf("filename=\"file.txt\"\r\nContent-Type: text/plain") !== -1);
+    assert(result.client.responseText.indexOf("\r\n\r\nbytes\r\n") !== -1);
     assert.deepStrictEqual(result.uploadEvents, ["loadstart", "progress", "load", "loadend"]);
     return xhr(window, "http://127.0.0.1:" + corsPort + "/cookie", {
       method: "PUT", credentials: true, headers: { "X-Test": "yes" }, body: "hi"
@@ -239,6 +251,8 @@ Promise.all([listen(plain), listen(secure), listen(proxy), listen(corsServer)]).
     const environment = process.env;
     environment.http_proxy = "http://127.0.0.1:" + proxyPort;
     environment.https_proxy = environment.http_proxy;
+    environment.HTTP_PROXY = environment.http_proxy;
+    environment.HTTPS_PROXY = environment.https_proxy;
     environment.no_proxy = "";
     environment.NO_PROXY = "";
     return collect(nativeRequest({ uri: base + "/" }));
