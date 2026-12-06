@@ -1,6 +1,7 @@
 "use strict";
 
 const assert = require("assert");
+const crypto = require("crypto");
 const fs = require("fs");
 const http = require("http");
 const https = require("https");
@@ -116,6 +117,11 @@ function handler(req, res) {
       res.end();
     } else if (req.url === "/auth") {
       res.end(req.headers.authorization);
+    } else if (req.url === "/auth-digest" && !req.headers.authorization) {
+      res.writeHead(401, { "WWW-Authenticate": "Digest realm=\"loopback\", nonce=\"nonce\", qop=\"auth\"" });
+      res.end();
+    } else if (req.url === "/auth-digest") {
+      res.end(req.headers.authorization);
     } else if (req.url === "/slow") {
       res.writeHead(200, { "Content-Type": "text/plain" });
       res.write("first");
@@ -218,6 +224,17 @@ Promise.all([listen(plain), listen(secure), listen(proxy), listen(corsServer)]).
   }).then(result => {
     assert.strictEqual(result.client.responseText, "Basic dXNlcjpwYXNz");
     const auth = calls.filter(call => call.url === "/auth");
+    assert.strictEqual(auth.length, 2);
+    assert.strictEqual(auth[0].headers.authorization, undefined);
+    return xhr(window, base + "/auth-digest", { user: "user", password: "pass" });
+  }).then(result => {
+    const authorization = result.client.responseText;
+    const cnonce = /cnonce="([^"]+)"/.exec(authorization)[1];
+    const hash = value => crypto.createHash("md5").update(value).digest("hex");
+    const expected = hash(hash("user:loopback:pass") + ":nonce:00000001:" + cnonce + ":auth:" +
+      hash("GET:/auth-digest"));
+    assert(authorization.indexOf("response=\"" + expected + "\"") !== -1);
+    const auth = calls.filter(call => call.url === "/auth-digest");
     assert.strictEqual(auth.length, 2);
     assert.strictEqual(auth[0].headers.authorization, undefined);
     const form = new window.FormData();
