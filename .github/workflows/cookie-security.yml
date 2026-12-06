@@ -91,6 +91,9 @@ jobs:
       - name: Exercise runner argument parsing security
         if: matrix.suite == 'network' || matrix.suite == 'network-node6'
         run: node test/minimist-security.js
+      - name: Exercise Mocha notification security
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: node test/growl-security.js
       - name: Exercise native network transport
         if: matrix.suite == 'network' || matrix.suite == 'network-node6'
         env:
@@ -140,4 +143,5 @@ jobs:
       - name: Audit complete installed graph
         if: matrix.suite == 'audit'
         run: npm audit
+
 
