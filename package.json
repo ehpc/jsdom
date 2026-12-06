@@ -59,6 +59,9 @@
     "webidl2js": "^4.3.0"
   },
   "overrides": {
+    "eslint": {
+      "shelljs": "0.8.5"
+    },
     "optimist": {
       "minimist": "0.2.4"
     },
@@ -107,6 +110,7 @@
   "engines": { "node": ">=6" },
   "main": "./lib/jsdom"
 }
+
 
 
 
