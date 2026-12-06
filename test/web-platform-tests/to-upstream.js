@@ -1,5 +1,6 @@
 "use strict";
 const path = require("path");
+const shard = require("./shard");
 const describe = require("mocha-sugar-free").describe;
 
 const testsPath = path.resolve(__dirname, "to-upstream");
@@ -53,5 +54,5 @@ describe("Local tests in Web Platform Test format (to-upstream)", () => {
     "encoding/meta/meta-http-equiv-no-quotes.html",
     "encoding/meta/no-meta.html"
   ]
-  .forEach(runWebPlatformTest);
+  .forEach(shard(runWebPlatformTest));
 });

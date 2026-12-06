@@ -6,7 +6,7 @@ const dns = require("dns");
 const specify = require("mocha-sugar-free").specify;
 
 const inBrowserContext = require("../util").inBrowserContext;
-const requestHead = q.denodeify(require("request").head);
+const http = require("http");
 const createJsdom = require("./create-jsdom");
 
 /* eslint-disable no-console */
@@ -78,10 +78,18 @@ module.exports = function (testDir) {
 
 function pollForServer(urlGetter) {
   console.log("Checking if the web platform tests server is up");
-  return requestHead(urlGetter())
+  return new Promise((resolve, reject) => {
+    const req = http.request(urlGetter(), { method: "HEAD" }, response => {
+      response.resume();
+      resolve();
+    });
+    req.on("error", reject);
+    req.end();
+  })
     .then(() => console.log("Server is up!"))
     .catch(err => {
       console.log(`Server is not up yet (${err.message}); trying again`);
       return q.delay(500).then(() => pollForServer(urlGetter));
     });
 }
+

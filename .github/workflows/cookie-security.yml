@@ -1,0 +1,178 @@
+name: jsdom security validation
+on:
+  pull_request:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: lint }
+          - { suite: browser }
+          - { suite: cookies }
+          - { suite: cookies-node6 }
+          - { suite: network }
+          - { suite: network-node6 }
+          - { suite: static-server }
+          - { suite: audit }
+          - { suite: node, shard: 0 }
+          - { suite: node, shard: 1 }
+          - { suite: node, shard: 2 }
+          - { suite: node, shard: 3 }
+          - { suite: node, shard: 4 }
+          - { suite: node, shard: 5 }
+          - { suite: canvas, shard: 0 }
+          - { suite: canvas, shard: 1 }
+          - { suite: canvas, shard: 2 }
+          - { suite: canvas, shard: 3 }
+          - { suite: canvas, shard: 4 }
+          - { suite: canvas, shard: 5 }
+    env:
+      CHROME_BIN: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /package-lock.json
+            /lib/
+            /scripts/
+            /test/
+            /.eslintrc.json
+            /.eslintignore
+      - name: Ensure historical CI credential is absent
+        run: |
+          test ! -e .travis.yml
+          test ! -e .gitmodules
+          test ! -e .github
+      - uses: actions/checkout@v4
+        if: matrix.suite == 'node' || matrix.suite == 'canvas'
+        with:
+          repository: w3c/web-platform-tests
+          ref: 722a024ee7726ff6e91905269abf9301ad64d700
+          path: test/web-platform-tests/tests
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /FileAPI/
+            /XMLHttpRequest/
+            /cors/
+            /dom/
+            /domparsing/
+            /html/
+            /progress-events/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - run: rm -f package-lock.json && npm install --ignore-scripts --no-audit
+      - name: Save generated dependency lock
+        if: matrix.suite == 'audit'
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-package-lock
+          path: package-lock.json
+      - name: Generate loopback TLS certificate
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: openssl req -x509 -newkey rsa:2048 -nodes -keyout "$RUNNER_TEMP/loopback.key" -out "$RUNNER_TEMP/loopback.crt" -days 1 -subj /CN=localhost
+      - run: npm run convert-idl
+      - uses: actions/setup-node@v4
+        if: matrix.suite == 'cookies-node6' || matrix.suite == 'network-node6'
+        with:
+          node-version: '6.17.1'
+      - name: Run cookie regressions
+        if: matrix.suite == 'cookies' || matrix.suite == 'cookies-node6'
+        run: node test/runner -s living-html/cookie -v
+      - name: Exercise runner argument parsing security
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: node test/minimist-security.js
+      - name: Exercise Mocha notification security
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: node test/growl-security.js
+      - name: Exercise Mocha glob security
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: node test/glob-security.js
+      - name: Exercise nodeunit reporters
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: node test/nodeunit-security.js
+      - name: Exercise Mocha debug consumer
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: node test/debug-security.js
+      - name: Exercise reporter diff consumers
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: node test/diff-security.js
+      - name: Exercise browser static server
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: node test/static-security.js
+      - name: Exercise ESLint shell consumer
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: node test/shell-security.js
+      - name: Exercise ESLint table formatter
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: node test/table-security.js
+      - name: Exercise HTML NUL autodetection
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: ./node_modules/.bin/mocha test/jsdom/env.js --grep 'null byte'
+      - name: Exercise native network transport
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        env:
+          JSDOM_TEST_KEY: ${{ runner.temp }}/loopback.key
+          JSDOM_TEST_CERT: ${{ runner.temp }}/loopback.crt
+          NO_PROXY: 127.0.0.1,localhost
+        run: node test/network-native.js
+      - name: Fetch pinned WPT harness resources
+        if: matrix.suite == 'static-server' || matrix.suite == 'node' || matrix.suite == 'canvas'
+        run: |
+          mkdir -p test/web-platform-tests/tests/resources
+          curl -fsSL https://raw.githubusercontent.com/w3c/testharness.js/5a87b02cb86efecc541389704bbc7c555083e65f/testharness.js -o test/web-platform-tests/tests/resources/testharness.js
+          curl -fsSL https://raw.githubusercontent.com/w3c/testharness.js/5a87b02cb86efecc541389704bbc7c555083e65f/testharnessreport.js -o test/web-platform-tests/tests/resources/testharnessreport.js
+          curl -fsSL https://raw.githubusercontent.com/w3c/testharness.js/5a87b02cb86efecc541389704bbc7c555083e65f/idlharness.js -o test/web-platform-tests/tests/resources/idlharness.js
+          curl -fsSL https://raw.githubusercontent.com/w3c/testharness.js/5a87b02cb86efecc541389704bbc7c555083e65f/testharness.css -o test/web-platform-tests/tests/resources/testharness.css
+      - name: Exercise static-server consumer
+        if: matrix.suite == 'static-server'
+        run: ./node_modules/.bin/mocha test/web-platform-tests/to-upstream.js --grep attributes-are-not-nodes
+      - name: Lint original code
+        if: matrix.suite == 'lint'
+        run: npm run lint
+      - name: Exercise original node suites
+        if: matrix.suite == 'node'
+        run: |
+          if [ "${{ matrix.shard }}" = "0" ]; then
+            JSDOM_WPT_SHARD=0 npm run test-mocha-all -- --grep '^Web Platform Tests' --invert
+          else
+            JSDOM_WPT_SHARD=${{ matrix.shard }} ./node_modules/.bin/mocha test/web-platform-tests/to-upstream.js
+          fi
+      - name: Exercise canvas variant
+        if: matrix.suite == 'canvas'
+        run: |
+          npm install --no-save canvas
+          if [ "${{ matrix.shard }}" = "0" ]; then
+            JSDOM_WPT_SHARD=0 npm run test-mocha-all -- --grep '^Web Platform Tests' --invert
+          else
+            JSDOM_WPT_SHARD=${{ matrix.shard }} ./node_modules/.bin/mocha test/web-platform-tests/to-upstream.js
+          fi
+      - name: Exercise legacy node runner
+        if: always() && (matrix.suite == 'node' || matrix.suite == 'canvas') && matrix.shard == 0
+        run: npm run test-old
+      - name: Exercise local browser suites
+        if: matrix.suite == 'browser'
+        env:
+          TEST_SUITE: browser
+        run: npm run test-browser
+      - name: Verify audit accounting rejects unapproved findings
+        if: matrix.suite == 'audit'
+        run: node test/audit-accounting.js
+      - name: Enforce complete audit accounting
+        if: matrix.suite == 'audit'
+        run: node scripts/audit-accounting.js
+
+
+
+

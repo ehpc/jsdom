@@ -2,7 +2,6 @@
 "use strict";
 
 const nodePath = require("path");
-const applyCIOptions = require("./karma-ci");
 
 module.exports = config => {
   const options = {
@@ -52,7 +51,13 @@ module.exports = config => {
   };
 
   if (process.env.TEST_SUITE === "browser") {
-    applyCIOptions(options);
+    options.customLaunchers = {
+      LocalChromeHeadless: {
+        base: "ChromeHeadless",
+        flags: ["--no-sandbox", "--disable-background-networking"]
+      }
+    };
+    options.browsers = ["LocalChromeHeadless"];
   }
 
   config.set(options);

@@ -1,5 +1,6 @@
 "use strict";
 const path = require("path");
+const shard = require("./shard");
 const describe = require("mocha-sugar-free").describe;
 const runWebPlatformTest = require("./run-web-platform-test")(path.resolve(__dirname, "tests"));
 
@@ -277,7 +278,7 @@ describe("Web Platform Tests", () => {
     "XMLHttpRequest/open-after-setrequestheader.htm",
     "XMLHttpRequest/open-during-abort.htm",
     "XMLHttpRequest/open-method-case-insensitive.htm",
-    // "XMLHttpRequest/open-method-case-sensitive.htm", // request module forces upper case
+    // "XMLHttpRequest/open-method-case-sensitive.htm", // the HTTP transport forces upper case
     "XMLHttpRequest/open-method-bogus.htm",
     "XMLHttpRequest/open-method-insecure.htm",
     "XMLHttpRequest/open-method-responsetype-set-sync.htm",
@@ -314,7 +315,7 @@ describe("Web Platform Tests", () => {
     "XMLHttpRequest/progress-events-response-data-gzip.htm",
     "XMLHttpRequest/response-data-arraybuffer.htm",
     "XMLHttpRequest/response-data-blob.htm",
-    // "XMLHttpRequest/response-data-deflate.htm", // request module does not support deflate
+    "XMLHttpRequest/response-data-deflate.htm",
     "XMLHttpRequest/response-data-gzip.htm",
     "XMLHttpRequest/response-data-progress.htm",
     "XMLHttpRequest/response-invalid-responsetype.htm",
@@ -366,9 +367,9 @@ describe("Web Platform Tests", () => {
     // "XMLHttpRequest/send-redirect-infinite-sync.htm", // the test seems broken locally
     // "XMLHttpRequest/send-redirect-infinite.htm", // the test seems broken locally
     "XMLHttpRequest/send-redirect-no-location.htm",
-    // "XMLHttpRequest/send-redirect-to-cors.htm", // request module remove content-type header on redirect
+    // "XMLHttpRequest/send-redirect-to-cors.htm", // the HTTP transport removes content-type on redirect
     "XMLHttpRequest/send-redirect-to-non-cors.htm",
-    // "XMLHttpRequest/send-redirect.htm", // request module remove content-type header on redirect
+    // "XMLHttpRequest/send-redirect.htm", // the HTTP transport removes content-type on redirect
     "XMLHttpRequest/send-response-event-order.htm",
     "XMLHttpRequest/send-response-upload-event-loadend.htm",
     "XMLHttpRequest/send-response-upload-event-loadstart.htm",
@@ -426,7 +427,7 @@ describe("Web Platform Tests", () => {
     "cors/redirect-origin.htm",
     "cors/redirect-preflight.htm",
     // "cors/redirect-preflight-2.htm", // preflight should also be done before redirected requests
-                                        // but request module redirects cannot be paused while doing preflight
+                                        // but redirects cannot be paused while doing preflight
     "cors/redirect-userinfo.htm",
     // "cors/remote-origin.htm", // postMessage event does not contain source
     "cors/request-headers.htm",
@@ -442,5 +443,6 @@ describe("Web Platform Tests", () => {
     "progress-events/tests/submissions/Samsung/firing-events-http-content-length.html",
     "progress-events/tests/submissions/Samsung/firing-events-http-no-content-length.html"
   ]
-  .forEach(runWebPlatformTest);
+  .forEach(shard(runWebPlatformTest));
 });
+

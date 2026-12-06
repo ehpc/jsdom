@@ -394,6 +394,7 @@ exports["options.cookieJar"] = t => {
 exports["Regression: Expired cookie is still present in document.cookie(GH-1027)"] = t => {
   jsdom.env({
     html: "<body></body>",
+    url: testHost + "/TestPath/test-page",
     done(err, window) {
       t.ifError(err);
 
@@ -406,6 +407,18 @@ exports["Regression: Expired cookie is still present in document.cookie(GH-1027)
       window.document.cookie = "Test=FooBar; Expires=" + futureDate.toGMTString();
 
       t.strictEqual(window.document.cookie, "Test=FooBar");
+      t.done();
+    }
+  });
+};
+
+exports["Cookies are ignored for about:blank"] = t => {
+  jsdom.env({
+    html: "<body></body>",
+    done(err, window) {
+      t.ifError(err);
+      window.document.cookie = "opaque=value";
+      t.strictEqual(window.document.cookie, "");
       t.done();
     }
   });
