@@ -60,7 +60,10 @@
   },
   "overrides": {
     "eslint": {
-      "shelljs": "0.8.5"
+      "shelljs": "0.8.5",
+      "table": {
+        "ajv": "6.14.0"
+      }
     },
     "optimist": {
       "minimist": "0.2.4"
@@ -110,6 +113,7 @@
   "engines": { "node": ">=6" },
   "main": "./lib/jsdom"
 }
+
 
 
 

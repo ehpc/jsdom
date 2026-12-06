@@ -112,6 +112,9 @@ jobs:
       - name: Exercise ESLint shell consumer
         if: matrix.suite == 'network' || matrix.suite == 'network-node6'
         run: node test/shell-security.js
+      - name: Exercise ESLint table formatter
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: node test/table-security.js
       - name: Exercise native network transport
         if: matrix.suite == 'network' || matrix.suite == 'network-node6'
         env:
