@@ -1,5 +1,6 @@
 "use strict";
 const path = require("path");
+const shard = require("./shard");
 const describe = require("mocha-sugar-free").describe;
 const runWebPlatformTest = require("./run-web-platform-test")(path.resolve(__dirname, "tests"));
 
@@ -442,5 +443,5 @@ describe("Web Platform Tests", () => {
     "progress-events/tests/submissions/Samsung/firing-events-http-content-length.html",
     "progress-events/tests/submissions/Samsung/firing-events-http-no-content-length.html"
   ]
-  .forEach(runWebPlatformTest);
+  .forEach(shard(runWebPlatformTest));
 });

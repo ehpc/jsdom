@@ -84,7 +84,12 @@ module.exports = config => {
   };
 
   if (process.env.TEST_SUITE === "browser") {
-    options.customLaunchers = { LocalChromeHeadless: { base: "ChromeHeadless", flags: ["--no-sandbox", "--disable-background-networking"] } };
+    options.customLaunchers = {
+      LocalChromeHeadless: {
+        base: "ChromeHeadless",
+        flags: ["--no-sandbox", "--disable-background-networking"]
+      }
+    };
     options.browsers = ["LocalChromeHeadless"];
   }
 

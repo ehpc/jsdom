@@ -10,7 +10,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [lint, node, canvas, browser, cookies, cookies-node6, static-server, audit]
+        include:
+          - { suite: lint }
+          - { suite: browser }
+          - { suite: cookies }
+          - { suite: cookies-node6 }
+          - { suite: static-server }
+          - { suite: audit }
+          - { suite: node, shard: 0 }
+          - { suite: node, shard: 1 }
+          - { suite: node, shard: 2 }
+          - { suite: node, shard: 3 }
+          - { suite: node, shard: 4 }
+          - { suite: node, shard: 5 }
+          - { suite: canvas, shard: 0 }
+          - { suite: canvas, shard: 1 }
+          - { suite: canvas, shard: 2 }
+          - { suite: canvas, shard: 3 }
+          - { suite: canvas, shard: 4 }
+          - { suite: canvas, shard: 5 }
     env:
       CHROME_BIN: /usr/bin/google-chrome
     steps:
@@ -65,6 +83,7 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/w3c/testharness.js/5a87b02cb86efecc541389704bbc7c555083e65f/testharness.js -o test/web-platform-tests/tests/resources/testharness.js
           curl -fsSL https://raw.githubusercontent.com/w3c/testharness.js/5a87b02cb86efecc541389704bbc7c555083e65f/testharnessreport.js -o test/web-platform-tests/tests/resources/testharnessreport.js
           curl -fsSL https://raw.githubusercontent.com/w3c/testharness.js/5a87b02cb86efecc541389704bbc7c555083e65f/idlharness.js -o test/web-platform-tests/tests/resources/idlharness.js
+          curl -fsSL https://raw.githubusercontent.com/w3c/testharness.js/5a87b02cb86efecc541389704bbc7c555083e65f/testharness.css -o test/web-platform-tests/tests/resources/testharness.css
       - name: Exercise static-server consumer
         if: matrix.suite == 'static-server'
         run: ./node_modules/.bin/mocha test/web-platform-tests/to-upstream.js --grep attributes-are-not-nodes
@@ -74,14 +93,22 @@ jobs:
       - name: Exercise original node suites
         if: matrix.suite == 'node'
         run: |
-          npm run test-mocha-all
-          npm run test-old
+          if [ "${{ matrix.shard }}" = "0" ]; then
+            JSDOM_WPT_SHARD=0 npm run test-mocha-all
+            npm run test-old
+          else
+            JSDOM_WPT_SHARD=${{ matrix.shard }} ./node_modules/.bin/mocha test/web-platform-tests/to-upstream.js test/web-platform-tests/index.js
+          fi
       - name: Exercise canvas variant
         if: matrix.suite == 'canvas'
         run: |
           npm install --no-save canvas
-          npm run test-mocha-all
-          npm run test-old
+          if [ "${{ matrix.shard }}" = "0" ]; then
+            JSDOM_WPT_SHARD=0 npm run test-mocha-all
+            npm run test-old
+          else
+            JSDOM_WPT_SHARD=${{ matrix.shard }} ./node_modules/.bin/mocha test/web-platform-tests/to-upstream.js test/web-platform-tests/index.js
+          fi
       - name: Exercise local browser suites
         if: matrix.suite == 'browser'
         env:
