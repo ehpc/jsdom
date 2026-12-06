@@ -5,11 +5,12 @@ require("colors");
 const browserify = require("browserify");
 const EventEmitter = require("events").EventEmitter;
 const fs = require("fs");
-const httpServer = require("http-server");
+const http = require("http");
 const nodeunit = require("nodeunit");
 const optimist = require("./runner-options");
 const puppeteer = require("puppeteer-core");
 const querystring = require("querystring");
+const st = require("st");
 const runnerDisplay = require("./browser-display");
 
 optimist.usage("Run the jsdom test suite in a local browser")
@@ -21,7 +22,7 @@ if (argv.help) {
   process.exit();
 }
 
-const server = httpServer.createServer();
+const server = http.createServer(st({ path: process.cwd(), index: "index.html", cache: false }));
 let browser;
 let listening = false;
 new Promise((resolve, reject) => {
@@ -75,12 +76,12 @@ new Promise((resolve, reject) => {
       return new Promise(resolve => setTimeout(resolve, 50)).then(poll);
     });
   }
-  return page.goto("http://127.0.0.1:" + server.server.address().port + "/test?" + querystring.stringify(argv)).then(poll);
+  return page.goto("http://127.0.0.1:" + server.address().port + "/test/?" + querystring.stringify(argv)).then(poll);
 }).then(passed => {
   if (!passed) process.exitCode = 1;
 }).catch(error => {
   console.error(error);
   process.exitCode = 1;
 }).then(() => browser ? browser.close() : undefined).then(() => {
-  if (listening) return new Promise(resolve => server.server.close(resolve));
+  if (listening) return new Promise(resolve => server.close(resolve));
 });

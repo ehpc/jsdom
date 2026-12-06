@@ -106,6 +106,9 @@ jobs:
       - name: Exercise reporter diff consumers
         if: matrix.suite == 'network' || matrix.suite == 'network-node6'
         run: node test/diff-security.js
+      - name: Exercise browser static server
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: node test/static-security.js
       - name: Exercise native network transport
         if: matrix.suite == 'network' || matrix.suite == 'network-node6'
         env:
