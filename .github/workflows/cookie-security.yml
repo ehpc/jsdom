@@ -6,11 +6,11 @@ permissions:
 jobs:
   validation:
     runs-on: ubuntu-22.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        suite: [lint, node, canvas, browser, cookies, static-server, audit]
+        suite: [lint, node, canvas, browser, cookies, cookies-node6, static-server, audit]
     env:
       CHROME_BIN: /usr/bin/google-chrome
     steps:
@@ -30,20 +30,41 @@ jobs:
           test ! -e .travis.yml
           test ! -e .gitmodules
           test ! -e .github
+      - uses: actions/checkout@v4
+        if: matrix.suite == 'node' || matrix.suite == 'canvas'
+        with:
+          repository: w3c/web-platform-tests
+          ref: 722a024ee7726ff6e91905269abf9301ad64d700
+          path: test/web-platform-tests/tests
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /FileAPI/
+            /XMLHttpRequest/
+            /cors/
+            /dom/
+            /domparsing/
+            /html/
+            /progress-events/
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22.23.5'
       - run: npm install --ignore-scripts --no-audit
       - run: npm run convert-idl
+      - uses: actions/setup-node@v4
+        if: matrix.suite == 'cookies-node6'
+        with:
+          node-version: '6.17.1'
       - name: Run cookie regressions
-        if: matrix.suite == 'cookies'
+        if: matrix.suite == 'cookies' || matrix.suite == 'cookies-node6'
         run: node test/runner -s living-html/cookie -v
       - name: Fetch pinned WPT harness resources
-        if: matrix.suite == 'static-server'
+        if: matrix.suite == 'static-server' || matrix.suite == 'node' || matrix.suite == 'canvas'
         run: |
           mkdir -p test/web-platform-tests/tests/resources
           curl -fsSL https://raw.githubusercontent.com/w3c/testharness.js/5a87b02cb86efecc541389704bbc7c555083e65f/testharness.js -o test/web-platform-tests/tests/resources/testharness.js
           curl -fsSL https://raw.githubusercontent.com/w3c/testharness.js/5a87b02cb86efecc541389704bbc7c555083e65f/testharnessreport.js -o test/web-platform-tests/tests/resources/testharnessreport.js
+          curl -fsSL https://raw.githubusercontent.com/w3c/testharness.js/5a87b02cb86efecc541389704bbc7c555083e65f/idlharness.js -o test/web-platform-tests/tests/resources/idlharness.js
       - name: Exercise static-server consumer
         if: matrix.suite == 'static-server'
         run: ./node_modules/.bin/mocha test/web-platform-tests/to-upstream.js --grep attributes-are-not-nodes
