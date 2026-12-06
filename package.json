@@ -45,11 +45,11 @@
     "fs-readdir-recursive": "^1.0.0",
     "http-server": "^0.8.0",
     "jscs": "^2.5.0",
-    "karma": "^0.13.19",
-    "karma-browserify": "^5.0.1",
-    "karma-chrome-launcher": "^0.2.2",
-    "karma-mocha": "^0.2.1",
-    "karma-mocha-webworker": "^1.1.1",
+    "karma": "^6.4.4",
+    "karma-browserify": "^8.1.0",
+    "karma-chrome-launcher": "^3.2.0",
+    "karma-mocha": "^2.0.1",
+    "karma-mocha-webworker": "^1.3.0",
     "karma-sauce-launcher": "^0.3.0",
     "mocha": "^2.4.5",
     "mocha-sugar-free": ">=1.3.0 < 2.0.0",
@@ -61,6 +61,7 @@
     "st": "^1.2.2",
     "watchify": "^3.7.0",
     "wd": "0.3.12",
+    "puppeteer-core": "^22.15.0",
     "webidl2js": "^4.3.0"
   },
   "browser": {
@@ -86,5 +87,6 @@
     "benchmark-browser": "node ./benchmark/runner --bundle",
     "convert-idl": "node ./scripts/webidl/convert"
   },
+  "engines": { "node": ">=6" },
   "main": "./lib/jsdom"
 }

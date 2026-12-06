@@ -1,51 +1,71 @@
-name: Cookie security validation
+name: jsdom security validation
 on:
   pull_request:
-    paths:
-      - 'package.json'
-      - 'lib/**'
-      - 'test/living-html/cookie.js'
-      - '.github/workflows/cookie-security.yml'
 permissions:
   contents: read
 jobs:
-  cookies:
+  validation:
     runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [lint, node, canvas, browser, cookies, static-server, audit]
+    env:
+      CHROME_BIN: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /lib/
+            /scripts/
+            /test/
+            /.eslintrc
+            /.eslintignore
+      - name: Ensure historical CI credential is absent
+        run: |
+          test ! -e .travis.yml
+          test ! -e .gitmodules
+          test ! -e .github
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
       - run: npm install --ignore-scripts --no-audit
       - run: npm run convert-idl
-      - run: node test/runner -s living-html/cookie -v
-  static-server:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - run: npm install --ignore-scripts --no-audit
-      - run: npm run convert-idl
-      - name: Fetch pinned WPT harness files
+      - name: Run cookie regressions
+        if: matrix.suite == 'cookies'
+        run: node test/runner -s living-html/cookie -v
+      - name: Fetch pinned WPT harness resources
+        if: matrix.suite == 'static-server'
         run: |
           mkdir -p test/web-platform-tests/tests/resources
-          curl -fsSL https://raw.githubusercontent.com/w3c/web-platform-tests/722a024ee7726ff6e91905269abf9301ad64d700/resources/testharness.js -o test/web-platform-tests/tests/resources/testharness.js
-          curl -fsSL https://raw.githubusercontent.com/w3c/web-platform-tests/722a024ee7726ff6e91905269abf9301ad64d700/resources/testharnessreport.js -o test/web-platform-tests/tests/resources/testharnessreport.js
-      - run: ./node_modules/.bin/mocha test/web-platform-tests/to-upstream.js --grep attributes-are-not-nodes
-  audit:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - run: npm install --ignore-scripts --no-audit
-      - run: npm audit
+          curl -fsSL https://raw.githubusercontent.com/w3c/testharness.js/5a87b02cb86efecc541389704bbc7c555083e65f/testharness.js -o test/web-platform-tests/tests/resources/testharness.js
+          curl -fsSL https://raw.githubusercontent.com/w3c/testharness.js/5a87b02cb86efecc541389704bbc7c555083e65f/testharnessreport.js -o test/web-platform-tests/tests/resources/testharnessreport.js
+      - name: Exercise static-server consumer
+        if: matrix.suite == 'static-server'
+        run: ./node_modules/.bin/mocha test/web-platform-tests/to-upstream.js --grep attributes-are-not-nodes
+      - name: Lint original code
+        if: matrix.suite == 'lint'
+        run: npm run lint
+      - name: Exercise original node suites
+        if: matrix.suite == 'node'
+        run: |
+          npm run test-mocha-all
+          npm run test-old
+      - name: Exercise canvas variant
+        if: matrix.suite == 'canvas'
+        run: |
+          npm install --no-save canvas
+          npm run test-mocha-all
+          npm run test-old
+      - name: Exercise local browser suites
+        if: matrix.suite == 'browser'
+        env:
+          TEST_SUITE: browser
+        run: npm run test-browser
+      - name: Audit complete installed graph
+        if: matrix.suite == 'audit'
+        run: npm audit
