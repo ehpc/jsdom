@@ -23,7 +23,7 @@ jobs:
             /lib/
             /scripts/
             /test/
-            /.eslintrc
+            /.eslintrc.json
             /.eslintignore
       - name: Ensure historical CI credential is absent
         run: |

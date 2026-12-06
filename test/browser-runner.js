@@ -21,34 +21,41 @@ if (argv.help) {
   process.exit();
 }
 
-async function main() {
-  await new Promise((resolve, reject) => {
-    const bundle = browserify("./test/worker.js").bundle();
-    const output = fs.createWriteStream("./test/worker-bundle.js");
-    bundle.on("error", reject);
-    output.on("error", reject);
-    output.on("finish", resolve);
-    bundle.pipe(output);
+const server = httpServer.createServer();
+let browser;
+let listening = false;
+new Promise((resolve, reject) => {
+  const bundle = browserify("./test/worker.js").bundle();
+  const output = fs.createWriteStream("./test/worker-bundle.js");
+  bundle.on("error", reject);
+  output.on("error", reject);
+  output.on("finish", resolve);
+  bundle.pipe(output);
+}).then(() => new Promise(resolve => {
+  server.listen(argv["http-port"] || 0, "127.0.0.1", () => {
+    listening = true;
+    resolve();
   });
-  const server = httpServer.createServer();
-  await new Promise(resolve => server.listen(argv["http-port"] || 0, "127.0.0.1", resolve));
-  let browser;
-  try {
-    browser = await puppeteer.launch({ executablePath: process.env.CHROME_BIN || "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox", "--disable-background-networking"] });
-    const page = await browser.newPage();
-    if (argv["verbose-browser-console"]) {
-      page.on("console", message => console.log(message.text()));
-    }
-    const runner = new EventEmitter();
-    let result;
-    runnerDisplay(runner, argv, error => { result = !error; });
-    await page.goto("http://127.0.0.1:" + server.server.address().port + "/test?" + querystring.stringify(argv));
-    while (result === undefined) {
-      const events = await page.evaluate(() => {
-        if (!window._browserRunner) return [];
-        return window._browserRunner.events.splice(0);
-      });
-      for (const event of events) {
+})).then(() => puppeteer.launch({
+  executablePath: process.env.CHROME_BIN || "/usr/bin/google-chrome",
+  headless: true,
+  args: ["--no-sandbox", "--disable-background-networking"]
+})).then(instance => {
+  browser = instance;
+  return browser.newPage();
+}).then(page => {
+  if (argv["verbose-browser-console"]) {
+    page.on("console", message => console.log(message.text()));
+  }
+  const runner = new EventEmitter();
+  let result;
+  runnerDisplay(runner, argv, error => { result = !error; });
+  function poll() {
+    return page.evaluate(() => {
+      if (!window._browserRunner) return [];
+      return window._browserRunner.events.splice(0);
+    }).then(events => {
+      events.forEach(event => {
         switch (event.event) {
           case "testDone":
           case "moduleDone":
@@ -63,13 +70,17 @@ async function main() {
           default:
             runner.emit.apply(runner, [event.event].concat(event.detail));
         }
-      }
-      if (result === undefined) await new Promise(resolve => setTimeout(resolve, 50));
-    }
-    if (!result) process.exitCode = 1;
-  } finally {
-    if (browser) await browser.close();
-    await new Promise(resolve => server.server.close(resolve));
+      });
+      if (result !== undefined) return result;
+      return new Promise(resolve => setTimeout(resolve, 50)).then(poll);
+    });
   }
-}
-main().catch(error => { console.error(error); process.exitCode = 1; });
+  return page.goto("http://127.0.0.1:" + server.server.address().port + "/test?" + querystring.stringify(argv)).then(poll);
+}).then(passed => {
+  if (!passed) process.exitCode = 1;
+}).catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+}).then(() => browser ? browser.close() : undefined).then(() => {
+  if (listening) return new Promise(resolve => server.server.close(resolve));
+});

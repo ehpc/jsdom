@@ -61,7 +61,7 @@ module.exports = config => {
         // setting, which "karma-mocha-webworker" passes to eval() just before starting the mocha run.
 
         pattern: [
-          "*browserify"
+          "*.browserify.js"
         ],
         evaluate: {
           beforeRun:

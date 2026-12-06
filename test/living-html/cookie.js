@@ -391,7 +391,10 @@ exports["options.cookieJar"] = t => {
   });
 };
 
-${1}    url: testHost + "/TestPath/test-page",
+exports["Regression: Expired cookie is still present in document.cookie(GH-1027)"] = t => {
+  jsdom.env({
+    html: "<body></body>",
+    url: testHost + "/TestPath/test-page",
     done(err, window) {
       t.ifError(err);
 
