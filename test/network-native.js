@@ -49,6 +49,10 @@ function xhr(window, path, options) {
   return new Promise(resolve => {
     const client = new window.XMLHttpRequest();
     const events = [];
+    const uploadEvents = [];
+    ["loadstart", "progress", "load", "error", "abort", "timeout", "loadend"].forEach(type => {
+      client.upload.addEventListener(type, () => uploadEvents.push(type));
+    });
     let aborted = false;
     ["loadstart", "progress", "load", "error", "abort", "timeout", "loadend"].forEach(type => {
       client.addEventListener(type, () => {
@@ -58,7 +62,7 @@ function xhr(window, path, options) {
           client.abort();
         }
         if (type === "loadend") {
-          resolve({ client, events });
+          resolve({ client, events, uploadEvents });
         }
       });
     });
@@ -171,12 +175,16 @@ Promise.all([listen(plain), listen(secure), listen(proxy), listen(corsServer)]).
   }).then(result => {
     assert.strictEqual(result.data, "café");
     return [301, 302, 303, 307, 308].reduce((promise, status) => promise.then(() => {
-      return collect(nativeRequest({ uri: base + "/redirect-" + status, method: "POST", body: "payload" }))
+      return collect(nativeRequest({ uri: base + "/redirect-" + status, method: "POST", body: "payload",
+        followAllRedirects: true }))
         .then(response => {
-          assert.strictEqual(response.body, status === 307 || status === 308 ? "POST:payload" : "GET:");
+          assert.strictEqual(response.body, status === 307 ? "POST:payload" : "GET:");
         });
     }), Promise.resolve());
   }).then(() => {
+    return xhr(window, base + "/redirect");
+  }).then(result => {
+    assert.strictEqual(result.client.responseText, "hop=one");
     return xhr(window, base + "/gzip");
   }).then(result => {
     assert.strictEqual(result.client.responseText, "café");
@@ -185,18 +193,18 @@ Promise.all([listen(plain), listen(secure), listen(proxy), listen(corsServer)]).
     assert.strictEqual(result.client.responseText, "firstsecond");
     assert.strictEqual(result.events[0], "loadstart");
     assert.deepStrictEqual(result.events.slice(-2), ["load", "loadend"]);
-    assert(result.events.indexOf("progress") > 0);
+    assert(result.events.filter(type => type === "progress").length >= 2);
     return xhr(window, base + "/slow", { abort: true });
   }).then(result => {
     assert(result.events.indexOf("abort") > result.events.indexOf("progress"));
-    assert.strictEqual(result.events[result.events.length - 1], "loadend");
+    assert.deepStrictEqual(result.events.slice(-2), ["abort", "loadend"]);
     assert.strictEqual(result.client.readyState, 0);
     return xhr(window, base + "/drop");
   }).then(result => {
-    assert.deepStrictEqual(result.events.slice(-2), ["error", "loadend"]);
+    assert.deepStrictEqual(result.events.slice(-3), ["progress", "error", "loadend"]);
     return xhr(window, base + "/timeout", { timeout: 20 });
   }).then(result => {
-    assert.deepStrictEqual(result.events.slice(-2), ["timeout", "loadend"]);
+    assert.deepStrictEqual(result.events.slice(-3), ["progress", "timeout", "loadend"]);
     return xhr(window, base + "/auth", { user: "user", password: "pass" });
   }).then(result => {
     assert.strictEqual(result.client.responseText, "Basic dXNlcjpwYXNz");
@@ -211,6 +219,7 @@ Promise.all([listen(plain), listen(secure), listen(proxy), listen(corsServer)]).
     assert(/multipart\/form-data; boundary=/.test(sent.headers["content-type"]));
     assert.strictEqual(Number(sent.headers["content-length"]), sent.body.length);
     assert(result.client.responseText.indexOf("name=\"field\"") !== -1);
+    assert.deepStrictEqual(result.uploadEvents, ["loadstart", "progress", "load", "loadend"]);
     return xhr(window, "http://127.0.0.1:" + corsPort + "/cookie", {
       method: "PUT", credentials: true, headers: { "X-Test": "yes" }, body: "hi"
     });
