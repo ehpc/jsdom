@@ -65,6 +65,7 @@
     },
     "mocha": {
       "debug": "2.6.9",
+      "diff": "3.5.1",
       "glob": "7.2.3",
       "growl": "1.10.5",
       "mkdirp": {
@@ -74,7 +75,10 @@
     "nodeunit": {
       "tap": {
         ".": "1.0.10",
-        "glob": "7.2.3"
+        "glob": "7.2.3",
+        "tap-mocha-reporter": {
+          "diff": "3.5.1"
+        }
       }
     }
   },
@@ -104,6 +108,7 @@
   "engines": { "node": ">=6" },
   "main": "./lib/jsdom"
 }
+
 
 
 
