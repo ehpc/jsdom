@@ -161,8 +161,12 @@ jobs:
         env:
           TEST_SUITE: browser
         run: npm run test-browser
-      - name: Audit complete installed graph
+      - name: Verify audit accounting rejects unapproved findings
         if: matrix.suite == 'audit'
-        run: npm audit
+        run: node test/audit-accounting.js
+      - name: Enforce complete audit accounting
+        if: matrix.suite == 'audit'
+        run: node scripts/audit-accounting.js
+
 
 
