@@ -59,6 +59,16 @@
     "puppeteer-core": "^26.0.0",
     "webidl2js": "^4.3.0"
   },
+  "overrides": {
+    "optimist": {
+      "minimist": "0.2.4"
+    },
+    "mocha": {
+      "mkdirp": {
+        "minimist": "0.2.4"
+      }
+    }
+  },
   "browser": {
     "canvas": false,
     "vm": "./lib/jsdom/vm-shim.js"
