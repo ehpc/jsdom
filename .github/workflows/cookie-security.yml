@@ -20,7 +20,24 @@ jobs:
           node-version: '20'
       - run: npm install --ignore-scripts --no-audit
       - run: npm run convert-idl
-      - run: node test/runner -s living-html/cookie
+      - run: node test/runner -s living-html/cookie -v
+  static-server:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --ignore-scripts --no-audit
+      - run: npm run convert-idl
+      - name: Fetch pinned WPT harness files
+        run: |
+          mkdir -p test/web-platform-tests/tests/resources
+          curl -fsSL https://raw.githubusercontent.com/w3c/web-platform-tests/722a024ee7726ff6e91905269abf9301ad64d700/resources/testharness.js -o test/web-platform-tests/tests/resources/testharness.js
+          curl -fsSL https://raw.githubusercontent.com/w3c/web-platform-tests/722a024ee7726ff6e91905269abf9301ad64d700/resources/testharnessreport.js -o test/web-platform-tests/tests/resources/testharnessreport.js
+      - run: ./node_modules/.bin/mocha test/web-platform-tests/to-upstream.js --grep attributes-are-not-nodes
   audit:
     runs-on: ubuntu-22.04
     steps:
