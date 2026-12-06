@@ -180,6 +180,14 @@ jobs:
         env:
           TEST_SUITE: browser
         run: npm run test-browser
+      - name: Capture audit classification
+        if: matrix.suite == 'audit'
+        run: npm audit --json > "$RUNNER_TEMP/audit.json" || test "$?" -eq 1
+      - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'audit'
+        with:
+          name: full-audit-json
+          path: ${{ runner.temp }}/audit.json
       - name: Audit complete installed graph
         if: matrix.suite == 'audit'
         run: npm audit
