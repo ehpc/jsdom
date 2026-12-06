@@ -3,7 +3,6 @@ const path = require("path");
 const jsdom = require("../lib/jsdom");
 const fs = require("fs");
 const exceptionTable = require("../lib/jsdom/web-idl/dom-exception-table.json");
-const request = require("request");
 const Canvas = require("../lib/jsdom/utils").Canvas;
 
 function toPathname(dirname, relativePath) {
@@ -177,18 +176,19 @@ exports.getTestFixtureUrl = relativePath => {
  * @param {string} relativePath Relative path within the test directory. For example "jsdom/files/reddit.html"
  */
 exports.readTestFixture = relativePath => {
-  const useRequest = exports.inBrowserContext();
-
   return exports.nodeResolverPromise(nodeResolver => {
-    if (useRequest) {
-      request.get(exports.getTestFixtureUrl(relativePath), { timeout: 5000 }, nodeResolver);
+    if (exports.inBrowserContext()) {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", exports.getTestFixtureUrl(relativePath));
+      xhr.timeout = 5000;
+      xhr.onload = () => nodeResolver(null, xhr.responseText);
+      xhr.onerror = () => nodeResolver(new Error("Failed to retrieve fixture"));
+      xhr.ontimeout = () => nodeResolver(new Error("Fixture request timed out"));
+      xhr.send();
     } else {
       fs.readFile(path.resolve(__dirname, relativePath), { encoding: "utf8" }, nodeResolver);
     }
-  })
-  // request passes (error, response, content) to the callback
-  // we are only interested in the `content`
-  .then(result => useRequest ? result[1] : result);
+  });
 };
 
 exports.isCanvasInstalled = t => {
@@ -200,3 +200,4 @@ exports.isCanvasInstalled = t => {
 
   return true;
 };
+
