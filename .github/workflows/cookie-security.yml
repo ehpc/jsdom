@@ -70,7 +70,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.23.5'
-      - run: npm install --ignore-scripts --no-audit
+      - run: rm -f package-lock.json && npm install --ignore-scripts --no-audit
       - name: Save generated dependency lock
         if: matrix.suite == 'audit'
         uses: actions/upload-artifact@v4

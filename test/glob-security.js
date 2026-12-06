@@ -5,21 +5,38 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
-assert.strictEqual(require("mocha/node_modules/glob/package.json").version, "7.2.3");
-assert.strictEqual(require("tap/node_modules/glob/package.json").version, "7.2.3");
+const root = path.join(__dirname, "..", "node_modules");
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), "jsdom-glob-"));
-const target = path.join(root, "test.js");
-fs.writeFileSync(target, "");
+// The patched glob chain (glob 7.2.3 requires minimatch ^3.1.1, which is >=
+// the 3.1.4 fix for the ReDoS advisories); assert whichever layout npm chose.
+assert.strictEqual(require("glob/package.json").version, "7.2.3");
+["mocha", "tap"].forEach(pkg => {
+  ["glob", "minimatch"].forEach(name => {
+    const nested = path.join(root, pkg, "node_modules", name, "package.json");
+    if (fs.existsSync(nested)) {
+      assert.strictEqual(require(nested).version, name === "glob" ? "7.2.3" : "3.1.5",
+        pkg + "/" + name + " must resolve to the patched version");
+    }
+  });
+});
+
+const target = fs.mkdtempSync(path.join(os.tmpdir(), "jsdom-glob-"));
+const fixture = path.join(target, "test.js");
+fs.writeFileSync(fixture, "");
 
 const mocha = require("mocha");
-assert.strictEqual(mocha.utils.lookupFiles(target, ["js"], true), path.resolve(target));
-assert.strictEqual(mocha.utils.lookupFiles(path.join(root, "*.js"), ["js"], false).length, 1);
-assert.throws(() => mocha.utils.lookupFiles(path.join(root, "*.md"), ["js"], false), /cannot resolve path/);
+assert.strictEqual(mocha.utils.lookupFiles(fixture, ["js"], true), path.resolve(fixture));
+assert.strictEqual(mocha.utils.lookupFiles(path.join(target, "*.js"), ["js"], false).length, 1);
+assert.throws(() => mocha.utils.lookupFiles(path.join(target, "*.md"), ["js"], false), /cannot resolve path/);
 
-const glob = require("mocha/node_modules/glob");
-assert.strictEqual(glob.sync(path.join(root, "*.js")).length, 1);
+let glob;
+try {
+  glob = require("mocha/node_modules/glob");
+} catch (err) {
+  glob = require("glob");
+}
+assert.strictEqual(glob.sync(path.join(target, "*.js")).length, 1);
 
-fs.unlinkSync(target);
-fs.rmdirSync(root);
+fs.unlinkSync(fixture);
+fs.rmdirSync(target);
 console.log("Glob consumer proof passed");
