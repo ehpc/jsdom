@@ -31,7 +31,7 @@ growl(payload, { exec: "/usr/bin/printf" }, (error, stdout) => {
   let notified = false;
   const timer = setTimeout(() => { throw new Error("Mocha notification timed out"); }, 5000);
   const watcher = fs.watch(root, (event, filename) => {
-    if (filename === "notification.json") {
+    if (filename === "notification.json" && !notified) {
       const args = JSON.parse(fs.readFileSync(output, "utf8"));
       assert(args.some(value => /1 tests passed/.test(value)));
       assert(args.indexOf("Passed") !== -1);
