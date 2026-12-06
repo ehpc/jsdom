@@ -97,6 +97,9 @@ jobs:
       - name: Exercise Mocha glob security
         if: matrix.suite == 'network' || matrix.suite == 'network-node6'
         run: node test/glob-security.js
+      - name: Exercise nodeunit reporters
+        if: matrix.suite == 'network' || matrix.suite == 'network-node6'
+        run: node test/nodeunit-security.js
       - name: Exercise native network transport
         if: matrix.suite == 'network' || matrix.suite == 'network-node6'
         env:
