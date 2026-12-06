@@ -176,6 +176,7 @@ exports.getTestFixtureUrl = relativePath => {
  * @param {string} relativePath Relative path within the test directory. For example "jsdom/files/reddit.html"
  */
 exports.readTestFixture = relativePath => {
+  /* global XMLHttpRequest */
   return exports.nodeResolverPromise(nodeResolver => {
     if (exports.inBrowserContext()) {
       const xhr = new XMLHttpRequest();

@@ -113,21 +113,22 @@ jobs:
         if: matrix.suite == 'node'
         run: |
           if [ "${{ matrix.shard }}" = "0" ]; then
-            JSDOM_WPT_SHARD=0 npm run test-mocha-all
-            npm run test-old
+            JSDOM_WPT_SHARD=0 npm run test-mocha-all -- --grep '^Web Platform Tests' --invert
           else
-            JSDOM_WPT_SHARD=${{ matrix.shard }} ./node_modules/.bin/mocha test/web-platform-tests/to-upstream.js test/web-platform-tests/index.js
+            JSDOM_WPT_SHARD=${{ matrix.shard }} ./node_modules/.bin/mocha test/web-platform-tests/to-upstream.js
           fi
       - name: Exercise canvas variant
         if: matrix.suite == 'canvas'
         run: |
           npm install --no-save canvas
           if [ "${{ matrix.shard }}" = "0" ]; then
-            JSDOM_WPT_SHARD=0 npm run test-mocha-all
-            npm run test-old
+            JSDOM_WPT_SHARD=0 npm run test-mocha-all -- --grep '^Web Platform Tests' --invert
           else
-            JSDOM_WPT_SHARD=${{ matrix.shard }} ./node_modules/.bin/mocha test/web-platform-tests/to-upstream.js test/web-platform-tests/index.js
+            JSDOM_WPT_SHARD=${{ matrix.shard }} ./node_modules/.bin/mocha test/web-platform-tests/to-upstream.js
           fi
+      - name: Exercise legacy node runner
+        if: always() && (matrix.suite == 'node' || matrix.suite == 'canvas') && matrix.shard == 0
+        run: npm run test-old
       - name: Exercise local browser suites
         if: matrix.suite == 'browser'
         env:

@@ -92,6 +92,11 @@ function handler(req, res) {
     } else if (req.url === "/redirect") {
       res.writeHead(302, { Location: "/cookie", "Set-Cookie": "hop=one; Path=/" });
       res.end();
+    } else if (/^\/redirect-(301|302|303|307|308)$/.test(req.url)) {
+      res.writeHead(Number(req.url.slice(-3)), { Location: "/method" });
+      res.end();
+    } else if (req.url === "/method") {
+      res.end(req.method + ":" + body.toString());
     } else if (req.url === "/cookie") {
       res.end(req.headers.cookie || "");
     } else if (req.url === "/gzip" || req.url === "/deflate") {
@@ -165,6 +170,16 @@ Promise.all([listen(plain), listen(secure), listen(proxy), listen(corsServer)]).
     return resource("/deflate", jar);
   }).then(result => {
     assert.strictEqual(result.data, "café");
+    return [301, 302, 303, 307, 308].reduce((promise, status) => promise.then(() => {
+      return collect(nativeRequest({ uri: base + "/redirect-" + status, method: "POST", body: "payload" }))
+        .then(response => {
+          assert.strictEqual(response.body, status === 307 || status === 308 ? "POST:payload" : "GET:");
+        });
+    }), Promise.resolve());
+  }).then(() => {
+    return xhr(window, base + "/gzip");
+  }).then(result => {
+    assert.strictEqual(result.client.responseText, "café");
     return xhr(window, base + "/slow");
   }).then(result => {
     assert.strictEqual(result.client.responseText, "firstsecond");
@@ -201,7 +216,11 @@ Promise.all([listen(plain), listen(secure), listen(proxy), listen(corsServer)]).
     });
   }).then(result => {
     assert.strictEqual(result.client.status, 200);
+    assert.strictEqual(result.client.responseText, "hop=one");
     assert(calls.some(call => call.method === "OPTIONS" && call.headers["access-control-request-method"] === "PUT"));
+    return xhr(window, "http://127.0.0.1:" + corsPort + "/cookie");
+  }).then(result => {
+    assert.strictEqual(result.client.responseText, "");
     return collect(nativeRequest({ uri: base + "/", proxy: "http://127.0.0.1:" + proxyPort }));
   }).then(result => {
     assert.strictEqual(result.body, "ok");
