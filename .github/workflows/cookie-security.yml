@@ -94,7 +94,6 @@ jobs:
           JSDOM_TEST_KEY: ${{ runner.temp }}/loopback.key
           JSDOM_TEST_CERT: ${{ runner.temp }}/loopback.crt
           NO_PROXY: 127.0.0.1,localhost
-          no_proxy: 127.0.0.1,localhost
         run: node test/network-native.js
       - name: Fetch pinned WPT harness resources
         if: matrix.suite == 'static-server' || matrix.suite == 'node' || matrix.suite == 'canvas'
