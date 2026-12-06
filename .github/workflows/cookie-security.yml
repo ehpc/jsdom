@@ -121,6 +121,19 @@ jobs:
       - name: Probe dependency runtime floors
         if: matrix.suite == 'network' || matrix.suite == 'network-node6'
         run: node test/dependency-floor-proof.js
+      - name: Inspect browser bundle cryptography exposure
+        if: matrix.suite == 'network'
+        run: |
+          ./node_modules/.bin/browserify test/index.js --list > "$RUNNER_TEMP/browser-files"
+          ./node_modules/.bin/browserify test/worker.js --list > "$RUNNER_TEMP/worker-files"
+          for bundle in browser worker; do
+            echo "$bundle bundle cryptography modules:"
+            if grep -E '/(elliptic|crypto-browserify|browserify-sign|create-ecdh)/' "$RUNNER_TEMP/$bundle-files"; then
+              :
+            else
+              echo "none"
+            fi
+          done
       - name: Exercise native network transport
         if: matrix.suite == 'network' || matrix.suite == 'network-node6'
         env:
