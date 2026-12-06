@@ -64,6 +64,7 @@
       "minimist": "0.2.4"
     },
     "mocha": {
+      "debug": "2.6.9",
       "glob": "7.2.3",
       "growl": "1.10.5",
       "mkdirp": {
@@ -103,5 +104,6 @@
   "engines": { "node": ">=6" },
   "main": "./lib/jsdom"
 }
+
 
 
