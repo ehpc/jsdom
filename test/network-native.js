@@ -87,7 +87,7 @@ function handler(req, res) {
     }
     if (req.method === "OPTIONS") {
       res.setHeader("Access-Control-Allow-Methods", "PUT, POST");
-      res.setHeader("Access-Control-Allow-Headers", "x-test");
+      res.setHeader("Access-Control-Allow-Headers", req.url === "/cors-denied" ? "x-other" : "x-test");
       res.end();
     } else if (req.url === "/redirect") {
       res.writeHead(302, { Location: "/cookie", "Set-Cookie": "hop=one; Path=/" });
@@ -221,12 +221,23 @@ Promise.all([listen(plain), listen(secure), listen(proxy), listen(corsServer)]).
     return xhr(window, "http://127.0.0.1:" + corsPort + "/cookie");
   }).then(result => {
     assert.strictEqual(result.client.responseText, "");
-    return collect(nativeRequest({ uri: base + "/", proxy: "http://127.0.0.1:" + proxyPort }));
+    return xhr(window, "http://127.0.0.1:" + corsPort + "/cors-denied", {
+      method: "PUT", headers: { "X-Test": "yes" }, body: "hi"
+    });
+  }).then(result => {
+    assert.deepStrictEqual(result.events.slice(-2), ["error", "loadend"]);
+    assert(!calls.some(call => call.url === "/cors-denied" && call.method === "PUT"));
+    const environment = process.env;
+    environment.http_proxy = "http://127.0.0.1:" + proxyPort;
+    environment.https_proxy = environment.http_proxy;
+    environment.no_proxy = "";
+    environment.NO_PROXY = "";
+    return collect(nativeRequest({ uri: base + "/" }));
   }).then(result => {
     assert.strictEqual(result.body, "ok");
     assert(calls.some(call => call.method === "PROXY"));
-    return collect(nativeRequest({ uri: "https://127.0.0.1:" + securePort + "/", strictSSL: false,
-      proxy: "http://127.0.0.1:" + proxyPort }));
+    return collect(nativeRequest({ uri: "https://127.0.0.1:" + securePort + "/",
+      agentOptions: { ca: fs.readFileSync(process.env.JSDOM_TEST_CERT), checkServerIdentity: () => undefined } }));
   }).then(result => {
     assert.strictEqual(result.body, "ok");
     assert(calls.some(call => call.method === "CONNECT"));

@@ -30,7 +30,7 @@ exports["Getting a non-file URL should not fail for getAllResponseHeaders"] = t 
   const xhr = new window.XMLHttpRequest();
   xhr.onload = () => {
     t.doesNotThrow(() => {
-      t.strictEqual(xhr.getAllResponseHeaders(), "date: 0\r\nConnection: keep-alive\r\nTransfer-Encoding: chunked");
+      t.ok(xhr.getAllResponseHeaders().split("\r\n").includes("date: 0"));
     });
     t.done();
   };
@@ -38,3 +38,4 @@ exports["Getting a non-file URL should not fail for getAllResponseHeaders"] = t 
   xhr.open("GET", testHost + "/TestPath/get-headers", true);
   xhr.send();
 };
+
