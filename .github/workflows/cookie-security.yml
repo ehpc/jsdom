@@ -73,7 +73,7 @@ jobs:
       - run: rm -f package-lock.json && npm install --ignore-scripts --no-audit
       - name: Install dependency floor candidates
         if: matrix.suite == 'network' || matrix.suite == 'network-node6'
-        run: npm install --prefix "$RUNNER_TEMP/dependency-floor-proof" --ignore-scripts --no-audit watchify@4.0.0 braces@3.0.3 decode-uri-component@0.5.1
+        run: npm install --prefix "$RUNNER_TEMP/dependency-floor-proof" --ignore-scripts --no-audit watchify@4.0.0 braces@3.0.3 micromatch@4.0.8 decode-uri-component@0.5.1
       - name: Save generated dependency lock
         if: matrix.suite == 'audit'
         uses: actions/upload-artifact@v4
